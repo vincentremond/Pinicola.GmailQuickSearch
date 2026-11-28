@@ -137,14 +137,14 @@ describe('domDetector', () => {
     it('detects the specific clicked participant in multi-sender threads', () => {
       document.body.innerHTML = `
         <div class="yW">
-          <span class="yP" email="alice@company-a.com">Alice</span>,
-          <span class="zF" email="bob@company-b.io">Bob</span>
+          <span class="yP" email="alice@mail.company-a.com">Alice</span>,
+          <span class="zF" email="bob@foo.example.com">Bob</span>
         </div>
       `;
 
       const [alice, bob] = Array.from(document.querySelectorAll('[email]'));
       expect(detectSenderDomainFromTarget(alice!)).toBe('company-a.com');
-      expect(detectSenderDomainFromTarget(bob!)).toBe('company-b.io');
+      expect(detectSenderDomainFromTarget(bob!)).toBe('example.com');
     });
 
     it('detects senders in expanded message headers (.gD, .go, [data-hovercard-id])', () => {

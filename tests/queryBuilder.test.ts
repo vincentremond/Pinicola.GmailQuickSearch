@@ -46,20 +46,26 @@ describe('queryBuilder', () => {
   });
 
   describe('normalizeDomain & extractDomainFromEmail', () => {
-    it('normalizes valid domains to lowercase', () => {
+    it('normalizes domains and subdomains to their registrable root domain (eTLD+1)', () => {
       expect(normalizeDomain('GitHub.COM')).toBe('github.com');
-      expect(normalizeDomain('  sub.mail.example.co.uk. ')).toBe('sub.mail.example.co.uk');
+      expect(normalizeDomain('foo.example.com')).toBe('example.com');
+      expect(normalizeDomain('  a.b.mail.example.co.uk. ')).toBe('example.co.uk');
+      expect(normalizeDomain('co.uk')).toBeNull();
       expect(normalizeDomain('invalid domain')).toBeNull();
       expect(normalizeDomain('localhost')).toBeNull();
     });
 
-    it('extracts domains from raw, bracketed, display-named, and mailto emails', () => {
+    it('extracts root domains from raw, subdomain, bracketed, display-named, and mailto emails', () => {
+      expect(extractDomainFromEmail('bob@foo.example.com')).toBe('example.com');
       expect(extractDomainFromEmail('noreply@github.com')).toBe('github.com');
       expect(extractDomainFromEmail('GitHub <NoReply@Notifications.GitHub.COM>')).toBe(
-        'notifications.github.com'
+        'github.com'
+      );
+      expect(extractDomainFromEmail('Alerts <ops@eu.alerts.acme.co.uk>')).toBe(
+        'acme.co.uk'
       );
       expect(extractDomainFromEmail('<billing@stripe.com>')).toBe('stripe.com');
-      expect(extractDomainFromEmail('mailto:support@acme.org?subject=Hello')).toBe(
+      expect(extractDomainFromEmail('mailto:support@help.acme.org?subject=Hello')).toBe(
         'acme.org'
       );
     });
@@ -87,15 +93,18 @@ describe('queryBuilder', () => {
   });
 
   describe('buildSenderTriageQuery', () => {
-    it('builds from:<domain> is:inbox -is:starred from an email or domain', () => {
+    it('builds from:<domain> is:inbox -is:starred using the root domain', () => {
+      expect(buildSenderTriageQuery('bob@foo.example.com')).toBe(
+        'from:example.com is:inbox -is:starred'
+      );
       expect(buildSenderTriageQuery('alerts@github.com')).toBe(
         'from:github.com is:inbox -is:starred'
       );
-      expect(buildSenderTriageQuery('Linear <notifications@linear.app>')).toBe(
+      expect(buildSenderTriageQuery('Linear <notifications@mail.linear.app>')).toBe(
         'from:linear.app is:inbox -is:starred'
       );
-      expect(buildSenderTriageQuery('EXAMPLE.COM')).toBe(
-        'from:example.com is:inbox -is:starred'
+      expect(buildSenderTriageQuery('SUB.EXAMPLE.CO.UK')).toBe(
+        'from:example.co.uk is:inbox -is:starred'
       );
       expect(buildSenderTriageQuery('')).toBeNull();
     });

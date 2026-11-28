@@ -8,7 +8,7 @@ A lightweight Manifest V3 Google Chrome extension for Gmail inbox triage using t
   - Triggers search: `label:<label> is:inbox -is:starred`
   - Automatically quotes labels containing spaces (e.g. `label:"Tax Documents" is:inbox -is:starred`) and preserves nested label paths (`label:Work/Projects is:inbox -is:starred`).
 - **Shift + Click on any Sender** (inbox thread row sender or open conversation sender name/email/avatar):
-  - Triggers search: `from:<domain> is:inbox -is:starred`
+  - Triggers search on the registrable root domain: `from:<domain> is:inbox -is:starred` (e.g. `bob@foo.example.com` → `from:example.com is:inbox -is:starred`).
 - **Toolbar Popup Shortcut**:
   - One-click **Open Triage View (`is:inbox -is:starred`)** button to jump straight to unstarred inbox items.
 

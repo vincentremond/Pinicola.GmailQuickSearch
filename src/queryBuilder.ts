@@ -1,3 +1,5 @@
+import { parse as parseTld } from 'tldts';
+
 export const TRIAGE_FILTERS = 'is:inbox -is:starred';
 
 const ZERO_WIDTH_CHARS_REGEX = /[\u200B-\u200D\uFEFF]/g;
@@ -37,22 +39,36 @@ export function formatLabelToken(rawLabel: string): string | null {
 }
 
 /**
- * Validates and normalizes a bare domain name (e.g. `Example.COM` -> `example.com`).
+ * Validates and normalizes a domain or subdomain to its registrable root domain (eTLD+1),
+ * e.g. `foo.Example.COM` -> `example.com`, `mail.acme.co.uk` -> `acme.co.uk`.
  */
 export function normalizeDomain(rawDomain: string): string | null {
   const trimmed = rawDomain.trim().replace(/^\.+|\.+$/g, '').toLowerCase();
   if (!trimmed || !DOMAIN_VALIDATION_REGEX.test(trimmed)) {
     return null;
   }
-  return trimmed;
+
+  const parsed = parseTld(trimmed, { allowPrivateDomains: false });
+  if (parsed.domain) {
+    return parsed.domain;
+  }
+
+  // Reject bare public suffixes such as "com" or "co.uk"
+  if (parsed.publicSuffix === trimmed || parsed.isIcann) {
+    return null;
+  }
+
+  // Fallback for valid custom/non-ICANN TLDs: keep the last two labels
+  const labels = trimmed.split('.');
+  return labels.length >= 2 ? labels.slice(-2).join('.') : null;
 }
 
 /**
- * Extracts the sender domain from an email string such as:
- * - `alice@example.com`
- * - `Alice Smith <alice@sub.example.com>`
- * - `<noreply@github.com>`
- * - `mailto:support@acme.org?subject=Hi`
+ * Extracts the registrable root sender domain from an email string such as:
+ * - `bob@foo.example.com` -> `example.com`
+ * - `Alice Smith <alice@sub.example.co.uk>` -> `example.co.uk`
+ * - `<noreply@github.com>` -> `github.com`
+ * - `mailto:support@mail.acme.org?subject=Hi` -> `acme.org`
  */
 export function extractDomainFromEmail(rawInput: string | null | undefined): string | null {
   if (!rawInput) {
